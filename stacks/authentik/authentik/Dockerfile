@@ -1,1 +1,1 @@
-FROM ghcr.io/goauthentik/server:2026.8.6
+FROM ghcr.io/goauthentik/server:2026.8.7

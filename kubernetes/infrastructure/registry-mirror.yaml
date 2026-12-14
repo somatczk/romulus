@@ -59,7 +59,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: registry
-          image: registry:3.1.2@sha256:ddf754342cfc8acc51a56d5d0ab6af06826461864460636d8bd5c546dab2a7b8
+          image: registry:3.1.3@sha256:29172d09b5bc18e830ee72cb587f969766f6305b479daacab52575e1bbc27469
           env:
             - {name: REGISTRY_PROXY_REMOTEURL, value: https://registry-1.docker.io}
             # authenticated pulls dodge the anonymous rate limit; anonymous until the item exists

@@ -54,7 +54,6 @@ SSD_DIRS=(
     "${APPDATA}/security/authentik/data"
     # Media
     "${APPDATA}/media/jellyfin/config"
-    "${APPDATA}/media/jellyfin/cache"
     "${APPDATA}/media/sonarr"
     "${APPDATA}/media/radarr"
     "${APPDATA}/media/prowlarr"
@@ -68,7 +67,6 @@ SSD_DIRS=(
     "${APPDATA}/productivity/nextcloud-redis"
     "${APPDATA}/productivity/immich/db"
     "${APPDATA}/productivity/immich/redis"
-    "${APPDATA}/productivity/immich/ml-cache"
     "${APPDATA}/productivity/immich/upload"
     "${APPDATA}/productivity/homeassistant"
     # Monitoring
@@ -112,6 +110,7 @@ for dir in "${SSD_DIRS[@]}" "${HDD_DIRS[@]}"; do
     mkdir -p "$dir"
 done
 
+install -d -o "${PUID}" -g "${PGID}" /DATA/cache/{jellyfin,immich-ml}
 log_info "Directory structure created."
 
 # =============================================================================

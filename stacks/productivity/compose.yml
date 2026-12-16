@@ -211,8 +211,10 @@ services:
     environment:
       TZ: ${TZ}
       NVIDIA_VISIBLE_DEVICES: all
+      MACHINE_LEARNING_REQUEST_THREADS: "1"
+      MACHINE_LEARNING_MODEL_TTL: "120"
     volumes:
-      - ${APPDATA}/productivity/immich/ml-cache:/cache
+      - /DATA/cache/immich-ml:/cache
     deploy:
       resources:
         limits:

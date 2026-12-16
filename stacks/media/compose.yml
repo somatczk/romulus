@@ -11,7 +11,7 @@ services:
       - TZ=${TZ}
     volumes:
       - ${APPDATA}/media/jellyfin/config:/config
-      - ${APPDATA}/media/jellyfin/cache:/cache
+      - /DATA/cache/jellyfin:/cache
       - ${HDD}/data/media/movies:/data/movies
       - ${HDD}/data/media/series:/data/series
       - ${HDD}/data/media/music:/data/music

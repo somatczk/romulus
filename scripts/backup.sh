@@ -78,16 +78,25 @@ docker exec authentik-postgresql pg_dump -U authentik authentik \
 log "Authentik database dump complete"
 
 log "Dumping Hydra database..."
+base="${BACKUP_DIR}/db-dumps/hydra_${TIMESTAMP}"
+hydra_versions() {
+    docker exec hydra-timescaledb psql -X -U hydra -d hydra -v ON_ERROR_STOP=1 -At -F ' ' -c \
+        "SELECT current_setting('server_version_num'), extversion FROM pg_extension WHERE extname = 'timescaledb'"
+}
+versions=$(hydra_versions)
+[[ $versions =~ ^[0-9]{6}\ [0-9]+\.[0-9]+\.[0-9]+$ ]] || { log "ERROR: missing Hydra database versions"; exit 1; }
 # counted just before the dump; restore-test.sh expects at least these rows back
-docker exec hydra-timescaledb psql -U hydra -d hydra -v ON_ERROR_STOP=1 -At -F ' ' -c \
+docker exec hydra-timescaledb psql -X -U hydra -d hydra -v ON_ERROR_STOP=1 -At -F ' ' -c \
     "SELECT 'ts.ohlcv_1m', count(*) FROM ts.ohlcv_1m UNION ALL SELECT 'trading_sessions', count(*) FROM trading_sessions" \
-    > "${BACKUP_DIR}/db-dumps/hydra_${TIMESTAMP}.counts"
-docker exec hydra-timescaledb pg_dump -Fc -U hydra hydra \
-    > "${BACKUP_DIR}/db-dumps/hydra_${TIMESTAMP}.dump"
+    > "${base}.counts"
+docker exec hydra-timescaledb pg_dump -Fc -U hydra hydra > "${base}.dump.tmp"
+[[ $(hydra_versions) == "$versions" ]] || { log "ERROR: Hydra versions changed during dump"; exit 1; }
+printf '%s\n' "$versions" > "${base}.versions"
+mv "${base}.dump.tmp" "${base}.dump"
 log "Hydra database dump complete"
 
 # Clean up old database dumps (keep last 7)
-find "${BACKUP_DIR}/db-dumps" \( -name "*.sql" -o -name "*.dump" -o -name "*.counts" \) -mtime +7 -delete
+find "${BACKUP_DIR}/db-dumps" \( -name "*.sql" -o -name "*.dump" -o -name "*.counts" -o -name 'hydra_*.versions' -o -name 'hydra_*.dump.tmp' \) -mtime +7 -delete
 
 # Initialize restic repo if needed
 if ! restic snapshots &>/dev/null; then

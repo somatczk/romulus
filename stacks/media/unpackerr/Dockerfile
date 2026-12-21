@@ -1,1 +1,1 @@
-FROM golift/unpackerr:v1.0.1
+FROM golift/unpackerr:v1.1.1

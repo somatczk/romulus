@@ -1,1 +1,1 @@
-FROM ngosang/restic-exporter:2.2.0
+FROM ngosang/restic-exporter:2.2.1

@@ -1,5 +1,5 @@
-# Every login needs an MFA device; a user without one enrolls TOTP on the spot.
-# Sessions: 4h, or 4h + 30d with "remember me" (Authelia: 4h expiry, 30d remember-me).
+# Every login needs an MFA device; a user without one enrolls a passkey or TOTP on the spot.
+# Sessions: 4h, or 4h + 7d with "remember me".
 version: 1
 metadata:
   name: Romulus - Login
@@ -15,16 +15,41 @@ entries:
       identifiers:
         name: Default - TOTP MFA setup flow
       required: true
+  - model: authentik_blueprints.metaapplyblueprint
+    attrs:
+      identifiers:
+        name: Default - WebAuthn MFA setup flow
+      required: true
+  - model: authentik_blueprints.metaapplyblueprint
+    attrs:
+      identifiers:
+        name: Romulus - Password policy
+      required: true
   - model: authentik_stages_authenticator_validate.authenticatorvalidatestage
     identifiers:
       name: default-authentication-mfa-validation
     attrs:
       not_configured_action: configure
       configuration_stages:
+        - !Find [authentik_stages_authenticator_webauthn.authenticatorwebauthnstage, [name, default-authenticator-webauthn-setup]]
         - !Find [authentik_stages_authenticator_totp.authenticatortotpstage, [name, default-authenticator-totp-setup]]
   - model: authentik_stages_user_login.userloginstage
     identifiers:
       name: default-authentication-login
     attrs:
       session_duration: hours=4
-      remember_me_offset: days=30
+      remember_me_offset: days=7
+  # in both login.yaml and recovery.yaml: each re-applies the default authentication flow, which resets this
+  # stage to the default 8-character policy
+  # ponytail: an authentik upgrade that changes the default password flow resets it too, until these files change;
+  # give the password change its own flow if that happens
+  - model: authentik_stages_prompt.promptstage
+    identifiers:
+      name: default-password-change-prompt
+    attrs:
+      # restated: the stage serializer requires fields on every apply (the upstream default)
+      fields:
+        - !Find [authentik_stages_prompt.prompt, [name, default-password-change-field-password]]
+        - !Find [authentik_stages_prompt.prompt, [name, default-password-change-field-password-repeat]]
+      validation_policies:
+        - !Find [authentik_policies_password.passwordpolicy, [name, romulus-password]]

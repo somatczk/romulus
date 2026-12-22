@@ -26,7 +26,7 @@ services:
       - /var/log:/var/log:ro
     environment:
       TZ: ${TZ}
-      COLLECTIONS: "crowdsecurity/linux crowdsecurity/sshd crowdsecurity/traefik crowdsecurity/nextcloud"
+      COLLECTIONS: "crowdsecurity/linux crowdsecurity/sshd crowdsecurity/traefik crowdsecurity/nextcloud firix/authentik"
       GID: "${PGID}"
     healthcheck:
       test: ["CMD", "wget", "-q", "-O-", "http://localhost:8080/health"]

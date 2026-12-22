@@ -24,10 +24,10 @@ services:
       - ../../configs/homepage/bookmarks.yaml:/app/config/bookmarks.yaml:ro
     labels:
       traefik.enable: "true"
-      traefik.http.routers.homepage.rule: Host(`romulus.hu`) || Host(`www.romulus.hu`)
+      traefik.http.routers.homepage.rule: Host(`romulus.hu`)
       traefik.http.routers.homepage.entrypoints: websecure
       traefik.http.routers.homepage.tls.certresolver: cloudflare
-      traefik.http.routers.homepage.middlewares: secure@file
+      traefik.http.routers.homepage.middlewares: secure-admin-ak@file
       traefik.http.services.homepage.loadbalancer.server.port: "3000"
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000"]

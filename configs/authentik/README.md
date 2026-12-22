@@ -47,10 +47,11 @@ hourly. Each file is one blueprint and applies atomically.
 | File | What |
 |------|------|
 | `groups.yaml` | `admins` (Authentik superusers) and `hydra`. Membership is assigned in the UI, never on the invitation. |
-| `login.yaml` | The default login flow's MFA stage is set to `configure` with the default TOTP setup stage: a user without an MFA device enrolls TOTP at login. Sessions last 4h, or 4h + 30d with "remember me". |
+| `login.yaml` | The default login flow's MFA stage is set to `configure` with the default TOTP setup stage: a user without an MFA device enrolls a passkey or TOTP at login. Sessions last 4h, or 4h + 7d with "remember me". |
+| `password.yaml` | Password rules for enrollment, recovery and password changes: 12+ characters, not in a known breach. |
 | `enrollment.yaml` | Flow `invitation-enrollment`: invitation → username and password → name and email → user created. No login stage, so the new user then signs in and is forced into TOTP. |
 | `recovery.yaml` | Flow `default-recovery-flow`: identify → emailed link → new password. No login stage, so a reset still ends at password + MFA. Set as the default brand's recovery flow and as the "Forgot password?" link on the login page. |
-| `applications.yaml` | One `forward_single` proxy provider and application per protected host, bound to a group, and the embedded outpost's provider list (the full set). Hosts: traefik, logs, prometheus, sonarr, radarr, prowlarr, bazarr, qbit, home → `admins`; trading → `admins` and `hydra`, with a scope mapping that sends `Remote-User` (the Authentik username) to Hydra and `/_next/static/` unauthenticated. Also the `hydra-mcp` OAuth2/OpenID provider for Hydra's MCP endpoint (see below). |
+| `applications.yaml` | One `forward_single` proxy provider and application per protected host, bound to a group, and the embedded outpost's provider list (the full set). Hosts: traefik, logs, prometheus, sonarr, radarr, prowlarr, bazarr, qbit, home, grafana, status, homepage (the apex) → `admins`; trading → `admins` and `hydra`, with a scope mapping that sends `Remote-User` (the Authentik username) to Hydra and `/_next/static/` unauthenticated. Also the `hydra-mcp` OAuth2/OpenID provider for Hydra's MCP endpoint (see below). |
 
 The files that change defaults (`login.yaml`, `recovery.yaml`) first apply the default blueprints they edit. On a
 first boot one may still show **Error** under Admin → Customization → Blueprints if it ran before the defaults were

@@ -1,5 +1,5 @@
 # doco-cd: pulls master and deploys the stacks listed in /.doco-cd.yml.
-# Runs outside its own deployments; scripts/install-gitops.sh starts and updates it.
+# Runs outside its own deployments; scripts/bootstrap.sh starts and updates it.
 name: doco-cd
 
 services:
@@ -20,7 +20,7 @@ services:
       TZ: Europe/Budapest
       LOG_LEVEL: info
       POLL_CONFIG: |
-        - url: https://github.com/somatczk/romulus.git
+        - url: ${REPO:?}
           reference: refs/heads/master
           interval: 60
       # every poll re-resolves all secrets; Connect serves them from its synced copy,

@@ -1,5 +1,5 @@
 # doco-cd deployments. Stacks deploy independently and in parallel, no ordering between them;
-# shared networks are created by scripts/install-gitops.sh.
+# shared networks are created by scripts/bootstrap.sh.
 # name must stay equal to the existing compose project name, doco-cd adopts by name.
 # Secrets come from the romulus-deploy vault; host.env holds the non-secret settings.
 # Stacks not listed here are not deployed, and dropping an entry does not stop a running stack.

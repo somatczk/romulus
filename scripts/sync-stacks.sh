@@ -18,4 +18,4 @@ bash scripts/install-crons.sh >/dev/null
 for f in git-token api-keys; do
     [[ -f /DATA/doco-cd/$f && -s /DATA/doco-cd/$f ]] || { echo "/DATA/doco-cd/$f missing, doco-cd not updated"; exit 1; }
 done
-docker compose -f host/doco-cd/compose.yml up -d --remove-orphans
+docker compose --env-file stacks/host.env -f host/doco-cd/compose.yml up -d --remove-orphans

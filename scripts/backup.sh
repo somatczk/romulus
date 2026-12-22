@@ -118,6 +118,7 @@ restic backup "${APPDATA}" \
     --exclude="${APPDATA}/productivity/nextcloud-db" \
     --exclude="${APPDATA}/productivity/immich/db" \
     --exclude="${APPDATA}/security/authentik/postgresql" \
+    --exclude="${APPDATA}/utilities/teamspeak-db" \
     --tag "scheduled" \
     --verbose 2>&1
 log "Restic backup complete"

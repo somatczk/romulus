@@ -337,7 +337,7 @@ groups:
           severity: critical
         annotations:
           summary: "doco-cd is down, merges to master are not deploying"
-          description: "Check: docker logs doco-cd; restart with sudo bash /DATA/stacks/scripts/install-gitops.sh"
+          description: "Check: docker logs doco-cd; restart with sudo bash /DATA/stacks/scripts/bootstrap.sh"
 
   - name: ci-vm
     rules:

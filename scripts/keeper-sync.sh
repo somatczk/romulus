@@ -22,18 +22,21 @@ tree=$(git -C "$SRC" rev-parse --verify "FETCH_HEAD:keeper")
 
 if [[ $(cat "$DEST/.tree" 2>/dev/null) != "$tree" ]]; then
     work=$(mktemp -d)
-    trap 'rm -rf "$work"' EXIT
+    err=$(mktemp)
+    trap 'rm -rf "$work" "$err"' EXIT
     chmod 755 "$work"
     git -C "$SRC" archive "$tree" | tar -x --no-same-permissions -C "$work"
+    # root writes into this folder below; a link from the repo could point that anywhere on the host
+    [[ -z $(find "$work" -type l -print -quit) ]] || { echo "$(date '+%F %T') the repo contains a symlink, not deployed"; exit 1; }
     box=(docker run --rm --cap-drop ALL --security-opt no-new-privileges -v "$work:/app" -w /app)
     "${box[@]}" keeper-keeper npm ci --omit=dev --ignore-scripts --no-audit --no-fund --loglevel=error
     # without settings both scripts exit 2, which they only reach once every import has loaded
     for f in keeper.mjs status.mjs; do
         rc=0
-        "${box[@]}" --network none --user 1000:1000 keeper-keeper node "$f" >/dev/null 2>"$work/.err" || rc=$?
-        (( rc == 2 )) || { echo "$(date '+%F %T') $f does not load (exit $rc), not deployed:"; cat "$work/.err"; exit 1; }
+        "${box[@]}" --network none --user 1000:1000 keeper-keeper node "$f" >/dev/null 2>"$err" || rc=$?
+        (( rc == 2 )) || { echo "$(date '+%F %T') $f does not load (exit $rc), not deployed:"; cat "$err"; exit 1; }
     done
-    rm -f "$work/.err"
+    rm -rf "$work/.tree"
     echo "$tree" > "$work/.tree"
     rsync -rlt --delete --delay-updates --chmod=D755,F644 "$work/" "$DEST/"
     echo "$(date '+%F %T') deployed $(git -C "$SRC" rev-parse --short FETCH_HEAD)"

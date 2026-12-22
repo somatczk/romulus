@@ -268,13 +268,21 @@ restore() {
         done
         die "$2 did not start"
     }
+    # backups made before 2026-12-23 have no roles file; the app's own login is in its config
+    nextcloud_roles() {
+        local roles conf=$APPDATA/productivity/nextcloud/html/config/config.php
+        roles=$(newest nextcloud-roles sql)
+        if [[ $roles ]]; then cat "$roles"; return; fi
+        conf_value() { sed -n "s/^ *'$1' => '\(.*\)',\$/\1/p" "$conf"; }
+        printf "CREATE ROLE \"%s\" LOGIN CREATEDB PASSWORD '%s';\n" "$(conf_value dbuser)" "$(conf_value dbpassword)"
+    }
     # NAME STACK CONTAINER CLIENT...: starts the database alone, loads the newest dump, stops it
     load() {
         local name=$1 stack=$2 container=$3; shift 3
         stacks | grep -qx "$stack" || return 0
         f=$(newest "$name" sql); [[ $f ]] || die "no $name dump in the backup"
         start_db "$stack" "$container"
-        [[ $name != nextcloud ]] || docker exec -i "$container" psql -q -U nextcloud nextcloud < "$(newest nextcloud-roles sql)" 2>&1 | grep -v 'role "nextcloud" already exists' || true
+        [[ $name != nextcloud ]] || nextcloud_roles | docker exec -i "$container" psql -q -U nextcloud nextcloud 2>&1 | grep -v 'role "nextcloud" already exists' || true
         docker exec -i "$container" "$@" < "$f" >/dev/null
         stack "$stack" rm -sf "$container"
         echo "loaded ${f##*/}"
@@ -288,7 +296,13 @@ restore() {
         f=$(newest hydra dump); [[ $f ]] || die "no hydra dump in the backup"
         start_db hydra hydra-timescaledb
         local sql=(docker exec -i hydra-timescaledb psql -q -v ON_ERROR_STOP=1 -U hydra -d hydra)
-        "${sql[@]}" -c 'CREATE EXTENSION IF NOT EXISTS timescaledb' -c 'SELECT timescaledb_pre_restore()' >/dev/null
+        # a dump loads only into the extension version it came from, which can be older than the image's default
+        local ts
+        ts=$(cut -d' ' -f2 "${f%.dump}.versions"); [[ $ts =~ ^[0-9.]+$ ]] || die "no TimescaleDB version next to ${f##*/}"
+        docker exec hydra-timescaledb psql -q -v ON_ERROR_STOP=1 -U hydra -d postgres \
+            -c 'DROP DATABASE hydra WITH (FORCE)' -c 'CREATE DATABASE hydra TEMPLATE template0'
+        "${sql[@]}" -c "CREATE EXTENSION timescaledb VERSION '$ts'" >/dev/null
+        "${sql[@]}" -c 'SELECT timescaledb_pre_restore()' >/dev/null
         docker exec -i hydra-timescaledb pg_restore -U hydra -d hydra --exit-on-error --no-owner < "$f"
         "${sql[@]}" -c 'SELECT timescaledb_post_restore()' >/dev/null
         stack hydra rm -sf hydra-timescaledb

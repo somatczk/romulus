@@ -1,0 +1,22 @@
+[Unit]
+Description=Home DNS overrides for Romulus and Immich
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+IPAddressDeny=any
+IPAddressAllow=192.168.0.0/24
+ExecStart=/usr/sbin/dnsmasq --keep-in-foreground --conf-file=/dev/null --pid-file= --log-facility=- --no-hosts --no-resolv --bind-interfaces --listen-address=192.168.0.3 --server=192.168.0.1 --domain-needed --bogus-priv --host-record=romulus.hu,192.168.0.3,60 --host-record=photos.romulus.hu,192.168.0.3,60 --host-record=cloud.romulus.hu,192.168.0.3,60
+Restart=on-failure
+RestartSec=10s
+
+[Install]
+WantedBy=multi-user.target

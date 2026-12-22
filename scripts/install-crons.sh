@@ -31,8 +31,22 @@ install -d -m 700 /var/cache/restic
 
 # Boot-time firewall runs from systemd so it is ordered after Docker (cron @reboot is not).
 install -m 644 "${SCRIPTS_DIR}/systemd/homelab-firewall.service" /etc/systemd/system/
+
+# configs/host/etc mirrors /etc: host files nothing else installs. sshd, sysctl, modprobe and the drop-ins
+# take effect at their next reload or boot; the LAN DNS unit is restarted when it changes.
+HOST_ETC="${SCRIPTS_DIR}/../configs/host/etc"
+LAN_DNS_CHANGED=0
+while IFS= read -r -d '' f; do
+    dst="/etc/${f#"${HOST_ETC}"/}"
+    cmp -s "$f" "$dst" && continue
+    install -D -m 644 "$f" "$dst"
+    log "installed ${dst}"
+    [[ $dst == */romulus-lan-dns.service ]] && LAN_DNS_CHANGED=1
+done < <(find "${HOST_ETC}" -type f -print0)
 systemctl daemon-reload
 systemctl enable homelab-firewall.service
+systemctl enable --now romulus-lan-dns.service || log "WARN romulus-lan-dns not started"
+(( LAN_DNS_CHANGED )) && { systemctl restart romulus-lan-dns.service || log "WARN romulus-lan-dns not restarted"; }
 
 # Public NTP servers for timesyncd; restarted only when the drop-in changes.
 if ! cmp -s "${SCRIPTS_DIR}/systemd/timesyncd-romulus.conf" /etc/systemd/timesyncd.conf.d/romulus.conf; then

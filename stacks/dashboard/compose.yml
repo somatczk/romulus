@@ -22,11 +22,6 @@ services:
       - ../../configs/homepage/services.yaml:/app/config/services.yaml:ro
       - ../../configs/homepage/widgets.yaml:/app/config/widgets.yaml:ro
       - ../../configs/homepage/bookmarks.yaml:/app/config/bookmarks.yaml:ro
-      - /:/host/root:ro
-      - /media/SSD-Storage:/host/ssd:ro
-      - /media/HDD-Storage:/host/hdd:ro
-      - /proc/diskstats:/host/proc/diskstats:ro
-      - /proc/mounts:/host/proc/mounts:ro
     labels:
       traefik.enable: "true"
       traefik.http.routers.homepage.rule: Host(`romulus.hu`) || Host(`www.romulus.hu`)

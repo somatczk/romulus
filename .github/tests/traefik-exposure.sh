@@ -468,6 +468,38 @@ expect_exposed dashboard-internal
 
 expect_exposed no-routers-below-floor --min-routers 1
 
+mkdir -p "$TMP/public-without-sso/stacks/other"
+cat > "$TMP/public-without-sso/stacks/other/compose.yml" <<'YML'
+services:
+  app:
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.app.rule: "Host(`app.${DOMAIN}`)"
+      traefik.http.routers.app.entrypoints: "websecure"
+      traefik.http.routers.app.middlewares: "secure-public@file"
+YML
+expect_exposed public-without-sso
+
+mkdir -p "$TMP/file-provider-without-sso/configs/traefik/dynamic"
+cat > "$TMP/file-provider-without-sso/configs/traefik/dynamic/homeassistant.yml" <<'YML'
+http:
+  routers:
+    homeassistant:
+      rule: "Host(`home.example`)"
+      entrypoints: [websecure]
+      service: homeassistant
+      middlewares: [secure-public@file]
+YML
+expect_exposed file-provider-without-sso
+
+for port in '443:443' '[::]:443:443' '443'; do
+  dir="ipv6-publish-$(tr -dc 'a-z0-9' <<< "$port")"
+  [[ $port == \[* ]] && dir="$dir-v6"
+  mkdir -p "$TMP/$dir/stacks/core"
+  printf 'services:\n  traefik:\n    ports:\n      - "%s"\n' "$port" > "$TMP/$dir/stacks/core/compose.yml"
+  expect_exposed "$dir"
+done
+
 mkdir -p "$TMP/overview-internal-ok/configs/traefik" "$TMP/overview-internal-ok/stacks/core" "$TMP/overview-internal-ok/stacks/media"
 cat > "$TMP/overview-internal-ok/configs/traefik/traefik.yml" <<'YML'
 api:
@@ -481,7 +513,7 @@ services:
   traefik:
     build: ./traefik
     ports:
-      - "443:443"
+      - "0.0.0.0:443:443"
     labels:
       traefik.enable: "true"
       traefik.http.routers.o.rule: "Path(`/api/overview`)"

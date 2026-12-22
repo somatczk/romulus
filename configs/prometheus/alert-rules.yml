@@ -359,3 +359,24 @@ groups:
         annotations:
           summary: "The CI VM probe is not running"
           description: "scripts/ci-vm/probe.sh has not written a result in 10 minutes. Check: sudo crontab -l"
+
+  - name: gateway
+    rules:
+      # scripts/gateway-probe.sh; every public name goes through the Raspberry Pi
+      - alert: GatewayDown
+        expr: homelab_gateway_up == 0
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: "The gateway (prometheus) is not answering"
+          description: "Nothing is reachable from outside. Check the Pi's power and network cable. Way back: point the router's 443 rule at romulus."
+
+      - alert: GatewayProbeStale
+        expr: time() - homelab_gateway_probe_timestamp > 600
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "The gateway probe is not running"
+          description: "scripts/gateway-probe.sh has not written a result in 10 minutes. Check: sudo crontab -l"

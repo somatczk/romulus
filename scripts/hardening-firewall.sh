@@ -6,6 +6,8 @@
 # v4: the Docker address pool minus the long-lived homelab networks is "CI" (docker0, the
 #     ci* networks, anything a job creates). CI may reach the host only on Docker's
 #     ephemeral published ports (Testcontainers) and DNS, and never LAN/overlay ranges.
+#     Published container ports skip INPUT (Docker DNATs them into FORWARD), so CI-FWD also drops
+#     anything new from outside the LAN except PUBLIC_TCP/PUBLIC_UDP.
 # v6: inbound default-deny except LAN, link-local, ULA, overlays and public services.
 set -u
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -20,6 +22,9 @@ DOCKER_POOL=10.10.0.0/16
 HOMELAB_NETS="proxy socket media monitoring hydra db-nextcloud db-immich core_default authentik_default utilities_ts-db"
 PRIVATE_DSTS="192.168.0.0/16 172.16.0.0/12 100.64.0.0/10 169.254.0.0/16"
 ROUTER_DNS=192.168.0.1
+LAN=192.168.0.0/24
+PUBLIC_TCP="443 30033"  # traefik, teamspeak files
+PUBLIC_UDP="9987"       # teamspeak voice
 LAN_IF=$(ip -o route show default | awk '{print $5; exit}')  # eth1 on ZimaOS, eth0 on Ubuntu
 
 log() { echo "$(date +%FT%T) hardening-firewall: $*" >&2; }
@@ -70,6 +75,13 @@ v4() {
 
   {
     echo "-m conntrack --ctstate RELATED,ESTABLISHED -j RETURN"
+    # ctorigdstport: the port the client asked for; DNAT has already rewritten the destination here
+    if [ -n "$LAN_IF" ]; then
+      echo "-s $LAN -i $LAN_IF -j RETURN"
+      for p in $PUBLIC_TCP; do echo "-i $LAN_IF -p tcp -m conntrack --ctorigdstport $p -j RETURN"; done
+      for p in $PUBLIC_UDP; do echo "-i $LAN_IF -p udp -m conntrack --ctorigdstport $p -j RETURN"; done
+      echo "-i $LAN_IF -j DROP"
+    fi
     for s in $homelab; do echo "-s $s -j RETURN"; done
     echo "-s $DOCKER_POOL -d $ROUTER_DNS -p udp --dport 53 -j RETURN"
     echo "-s $DOCKER_POOL -d $ROUTER_DNS -p tcp --dport 53 -j RETURN"
@@ -93,7 +105,6 @@ v6() {
     echo "-s fc00::/7 -j ACCEPT"
     for p in $lan; do echo "-s $p -j ACCEPT"; done
     echo "-p udp --dport 41641 -j ACCEPT"
-    echo "-p tcp --dport 443 -j ACCEPT"
     echo "-p udp --dport 9987 -j ACCEPT"
     echo "-p tcp --dport 30033 -j ACCEPT"
     echo "-j DROP"
@@ -101,7 +112,8 @@ v6() {
   ensure_first "$IP6T" INPUT HOST6-IN
 }
 
-# CI VM (libvirt NAT on virbr0): internet and tailnet VPC routes only. A separate nftables
+# CI VM (libvirt NAT on virbr0): internet only, no private range, so nothing the
+# tailnet routes either. That holds even for a job that escapes its pod. A separate nftables
 # table at priority -10 runs before iptables, so libvirt/Docker rule churn cannot reorder it.
 vm() {
   nft -f - <<'NFT'
@@ -110,7 +122,7 @@ delete table inet romulus_vm_guard
 table inet romulus_vm_guard {
   set blocked4 {
     type ipv4_addr; flags interval
-    elements = { 0.0.0.0/8, 127.0.0.0/8, 192.168.0.0/16, 172.16.0.0/12, 100.64.0.0/10, 169.254.0.0/16, 10.10.0.0/16 }
+    elements = { 0.0.0.0/8, 127.0.0.0/8, 192.168.0.0/16, 172.16.0.0/12, 100.64.0.0/10, 169.254.0.0/16, 10.0.0.0/8 }
   }
   chain forward {
     type filter hook forward priority -10; policy accept;

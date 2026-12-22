@@ -178,6 +178,9 @@ services:
       REDIS_HOSTNAME: immich-redis
       IMMICH_MACHINE_LEARNING_URL: http://immich-ml:3003
       UPLOAD_LOCATION: /photos
+    # equal to the memory limit = no swap: at 4g + 4g swap the 2026-12-17 import swapped to the NVMe for hours
+    # (~270 GB written)
+    memswap_limit: 8g
     volumes:
       - ${HDD}/media/photos:/photos
       - ${APPDATA}/productivity/immich/upload:/usr/src/app/upload
@@ -197,7 +200,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 4g
+          memory: 8g
     security_opt:
       - no-new-privileges:true
 
@@ -234,8 +237,9 @@ services:
     build: ./homeassistant
     container_name: homeassistant
     restart: unless-stopped
+    # host network for discovery (cast); no privileged: there is no USB or Bluetooth radio. Pass a future
+    # stick with `devices:`
     network_mode: host
-    privileged: true
     environment:
       TZ: ${TZ}
     volumes:
@@ -250,4 +254,6 @@ services:
       resources:
         limits:
           memory: 2g
+    security_opt:
+      - no-new-privileges:true
 

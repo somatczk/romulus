@@ -37,7 +37,7 @@ RUN curl -fsSLo /tmp/awscli.zip "https://awscli.amazonaws.com/awscli-exe-linux-x
     echo "${AWSCLI_SHA256}  /tmp/awscli.zip" | sha256sum -c - && \
     unzip -q /tmp/awscli.zip -d /tmp && /tmp/aws/install && rm -rf /tmp/awscli.zip /tmp/aws
 
-# docker compose plugin: Testcontainers' ComposeContainer (vetoo-backend integration tests) shells out to it
+# docker compose plugin: Testcontainers' ComposeContainer shells out to it
 ARG COMPOSE_VERSION=v5.6.0
 ARG COMPOSE_SHA256=40343e21ca777173e69cff5dbafeb37c6f81f3b0d57d9e597f036e95eb63e76a
 RUN curl -fsSLo /usr/local/lib/docker/cli-plugins/docker-compose \

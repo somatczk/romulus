@@ -5,7 +5,8 @@
 only while their secure-mcp chain still contains crowdsec + the rate limit and their rules stay scoped to /mcp and
 /.well-known/oauth-protected-resource), if the Traefik API is
 served insecurely or its internal entrypoint is published, or if the internal hydra-trader exposes
-any Traefik router at all (D5's split; even an authenticated one)."""
+any Traefik router at all (D5's split; even an authenticated one). Any other internet-facing router must be
+LAN/tailnet-only or behind Authentik unless PUBLIC_OK names it, and traefik must publish its ports on IPv4 only."""
 
 import argparse
 import re
@@ -37,6 +38,14 @@ TOKEN_AUTH_OK = {
         "rule_segment": "PathPrefix(`/.well-known/oauth-protected-resource`)",
     },
 }
+# reachable from the internet without Authentik in front; every other router needs LOCAL or AUTH
+PUBLIC_OK = {
+    "stacks/authentik/compose.yml:authentik-server:authentik",  # the login page itself
+    "stacks/authentik/compose.yml:authentik-server:authentik-outpost",  # forward-auth callbacks
+    "stacks/media/compose.yml:jellyfin:jellyfin",  # TV and phone clients cannot follow an SSO redirect
+    "stacks/media/compose.yml:jellyseerr:requests",  # signs in with the Jellyfin account
+} | set(TOKEN_AUTH_OK)
+LOCAL = "local-only@file"
 SENSITIVE = re.compile(r"path(prefix)?\(\s*[`\"']/(metrics|health)", re.IGNORECASE)
 ROUTER_KEY = re.compile(r"traefik\.http\.routers\.([^.]+)\.(.+)")
 COMPOSE_GLOBS = ("stacks/*/compose.y*ml", "stacks/*/docker-compose.y*ml", "host/*/compose.y*ml", "host/*/docker-compose.y*ml")
@@ -202,6 +211,28 @@ def insecure_errors(root, required):
             yield f"{where}: publishes the {API_ENTRYPOINT} entrypoint port {port}; it must stay internal"
 
 
+def gated(root, mws):
+    """True if a middleware, or a member of a @file chain, is the LAN/tailnet allowlist or the Authentik chain."""
+    for m in mws:
+        if m in (LOCAL, AUTH):
+            return True
+        if m.endswith("@file") and LOCAL.split("@")[0] in (dynamic_chain(root, m) or []):
+            return True
+    return False
+
+
+def ipv6_publishes(root):
+    """The proxy network is IPv4-only: docker-proxy relays an IPv6 client from the bridge gateway (10.10.5.1), an
+    address local-only allows and CrowdSec never bans. So traefik's ports must name an IPv4 host address."""
+    for f, name, svc in compose_services(root):
+        if not is_traefik(name, svc):
+            continue
+        for p in svc.get("ports") or []:
+            host = str(p.get("host_ip", "")) if isinstance(p, dict) else str(p).rpartition(":")[0].rpartition(":")[0]
+            if not re.fullmatch(r"\d+(\.\d+){3}", host):
+                yield f"{f.relative_to(root)}:{name}: port {p!r} also listens on IPv6, which bypasses local-only"
+
+
 def trader_exposure(root):
     """The internal trader must expose no Traefik routers, not even authenticated ones."""
     for f, name, svc in compose_services(root):
@@ -237,7 +268,7 @@ def main():
     for err in insecure_errors(root, args.require_static):
         bad += 1
         print(f"::error::{err}")
-    for err in trader_exposure(root):
+    for err in [*trader_exposure(root), *ipv6_publishes(root)]:
         bad += 1
         print(f"::error::{err}")
     for where, rule, mws, hydra, service, eps in [*compose_routers(root), *file_routers(root)]:
@@ -249,6 +280,10 @@ def main():
         if (hydra or sensitive or api) and AUTH not in mws and required not in mws:
             bad += 1
             print(f"::error::{where} rule={rule!r} entrypoints={eps} middlewares={mws} lacks {required}")
+        public = not eps or bool(PUBLIC_ENTRYPOINTS & set(eps))
+        if public and where not in PUBLIC_OK and not gated(root, mws):
+            bad += 1
+            print(f"::error::{where} rule={rule!r} middlewares={mws} is public without {AUTH} or {LOCAL}")
         if AUTH in mws:
             members = dynamic_chain(root, AUTH)
             if members is None:

@@ -50,7 +50,9 @@ services:
       # NOTE: Port 80 not published — ZimaOS gateway uses it.
       # HTTP→HTTPS redirect is configured in traefik.yml but only works
       # if port 80 becomes available in the future.
-      - "443:443"
+      # IPv4 only: this network has no IPv6, so docker-proxy would relay IPv6 clients from 10.10.5.1, which
+      # local-only allows and CrowdSec cannot tell apart (.github/tests/traefik-exposure.py)
+      - "0.0.0.0:443:443"
     environment:
       TZ: ${TZ}
       CLOUDFLARE_DNS_API_TOKEN: ${CF_API_TOKEN}

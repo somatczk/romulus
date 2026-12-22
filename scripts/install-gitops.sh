@@ -28,6 +28,8 @@ if ! command -v op >/dev/null; then
         > /etc/apt/sources.list.d/1password.list
     apt-get update -qq && apt-get install -y -qq 1password-cli
 fi
+# romulus-lan-dns.service runs dnsmasq
+[[ -x /usr/sbin/dnsmasq ]] || { apt-get update -qq && apt-get install -y -qq dnsmasq-base; }
 if [[ ! -x /usr/local/bin/restic ]]; then
     tmp=$(mktemp)
     curl -fsSLo "$tmp" "https://github.com/restic/restic/releases/download/v${RESTIC_VERSION}/restic_${RESTIC_VERSION}_linux_amd64.bz2"

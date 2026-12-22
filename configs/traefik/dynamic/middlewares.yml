@@ -33,6 +33,14 @@ http:
         period: 1s
         burst: 30
 
+    # per client IP, on the login host only (forward-auth checks do not pass through it). The login page loads
+    # a few hundred assets, and the whole household shares one IP.
+    sso-rate-limit:
+      rateLimit:
+        average: 50
+        period: 1s
+        burst: 400
+
     # Authentik's embedded outpost, single-application mode (configs/authentik/blueprints/applications.yaml)
     authentik:
       forwardAuth:
@@ -92,7 +100,8 @@ http:
           - crowdsec-bouncer
           - secure-headers
 
-    # internet-facing: jellyfin, requests, home assistant, authentik (MCP OAuth)
+    # internet-facing without Authentik in front: jellyfin, requests, authentik itself. Anything else that goes
+    # public uses secure-admin-ak (PUBLIC_OK in .github/tests/traefik-exposure.py).
     secure-public:
       chain:
         middlewares:

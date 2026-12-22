@@ -8,7 +8,7 @@ http:
       tls:
         certResolver: cloudflare
       middlewares:
-        - secure-public@file
+        - secure-admin-ak@file
 
   services:
     homeassistant:

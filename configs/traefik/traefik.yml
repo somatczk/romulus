@@ -21,6 +21,13 @@ entryPoints:
           permanent: true
   websecure:
     address: ":443"
+    # the gateway in front of this machine reports the visitor's real address; anyone else's X-Forwarded-* is dropped
+    forwardedHeaders:
+      trustedIPs:
+        - "192.168.0.10/32"  # prometheus
+    http:
+      # X_authentik_username would pass strip-auth-headers, and some apps read it as X-authentik-username
+      aliasHeadersStrategy: delete
   metrics:
     address: ":8082"
   # unpublished; only the /api/overview router (homepage widget) uses it

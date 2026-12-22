@@ -163,6 +163,7 @@ runs:
           grep -rohP '\$\{([A-Z_][A-Z0-9_]*)' stacks/*/compose.yml | sed 's/\${//' | sort -u | while read -r var; do
             echo "${var}=/placeholder"  # absolute: path vars must not parse as named volumes
           done > stacks/.env
+          cat stacks/host.env >> stacks/.env  # real values win; only secrets stay placeholders
           echo "  Generated $(wc -l < stacks/.env) placeholder variables"
         fi
         trap '[ "$GENERATED_ENV" = true ] && rm -f stacks/.env' EXIT

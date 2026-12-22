@@ -61,6 +61,8 @@ write_files:
       fs.inotify.max_user_instances=8192
       fs.inotify.max_user_watches=1048576
       vm.max_map_count=262144
+      # 10 min instead of 30 s: most jobs end sooner, so their temporary files never reach the SSD
+      vm.dirty_expire_centisecs=60000
 runcmd:
   - sysctl --system
   - apparmor_parser -r -W /etc/apparmor.d/cri-containerd.apparmor.d

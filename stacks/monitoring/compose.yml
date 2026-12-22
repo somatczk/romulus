@@ -240,6 +240,8 @@ services:
       RESTIC_REPOSITORY: ${HDD}/backups/restic-repo
       RESTIC_PASSWORD: ${RESTIC_PASSWORD}
       REFRESH_INTERVAL: 3600
+      # restic check writes a 740 MB temporary cache each time, 18 GB a day; install-crons.sh runs it weekly
+      NO_CHECK: "true"
     volumes:
       - ${HDD}/backups/restic-repo:${HDD}/backups/restic-repo:ro
     deploy:

@@ -5,6 +5,8 @@ set -euo pipefail
 # Run once to set up the schedule
 
 SCRIPTS_DIR="/DATA/stacks/scripts"
+# LAN_IP, LAN_CIDR, ROUTER_IP, DOMAIN, SSD, HDD
+source "${SCRIPTS_DIR}/../stacks/host.env"
 
 log() {
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1"
@@ -14,15 +16,23 @@ log() {
 CRON_ENTRIES=(
     "*/5 * * * * ${SCRIPTS_DIR}/hardening-firewall.sh >> /var/log/homelab/firewall.log 2>&1"
     "0 3 * * * ${SCRIPTS_DIR}/backup.sh >> /var/log/homelab/backup.log 2>&1"
-    "0 * * * * ${SCRIPTS_DIR}/btrfs-snapshot.sh ssd >> /var/log/homelab/snapshot-ssd.log 2>&1"
-    "0 4 * * * ${SCRIPTS_DIR}/btrfs-snapshot.sh hdd >> /var/log/homelab/snapshot-hdd.log 2>&1"
-    "0 5 * * 0 ${SCRIPTS_DIR}/btrfs-maintenance.sh scrub >> /var/log/homelab/maintenance.log 2>&1"
-    "0 5 1 * * ${SCRIPTS_DIR}/btrfs-maintenance.sh balance >> /var/log/homelab/maintenance.log 2>&1"
     "0 6 1 * * ${SCRIPTS_DIR}/restore-test.sh >> /var/log/homelab/restore-test.log 2>&1"
-    "0 5 * * 3 /bin/bash -c 'export PATH=\$PATH:/usr/local/bin RESTIC_CACHE_DIR=/var/cache/restic && source /DATA/stacks/scripts/lib/env.sh RESTIC_PASSWORD && export RESTIC_REPOSITORY=/media/HDD-Storage/backups/restic-repo && restic check' >> /var/log/homelab/restic-check.log 2>&1"
-    "* * * * * ${SCRIPTS_DIR}/ci-vm/probe.sh >> /var/log/homelab/ci-vm-probe.log 2>&1"
+    "0 5 * * 3 /bin/bash -c 'export PATH=\$PATH:/usr/local/bin RESTIC_CACHE_DIR=/var/cache/restic && source /DATA/stacks/scripts/lib/env.sh RESTIC_PASSWORD && export RESTIC_REPOSITORY=${HDD}/backups/restic-repo && restic check' >> /var/log/homelab/restic-check.log 2>&1"
     "0 3 * * 0 docker image prune -af --filter until=168h >> /var/log/homelab/docker-cleanup.log 2>&1; docker builder prune -af --filter until=168h >> /var/log/homelab/docker-cleanup.log 2>&1"
 )
+# only where the disks are btrfs; every other filesystem relies on restic alone
+if [[ $(stat -f -c %T "${SSD}" 2>/dev/null) == btrfs && -d /mnt/btrfs-ssd ]]; then
+    CRON_ENTRIES+=(
+        "0 * * * * ${SCRIPTS_DIR}/btrfs-snapshot.sh ssd >> /var/log/homelab/snapshot-ssd.log 2>&1"
+        "0 4 * * * ${SCRIPTS_DIR}/btrfs-snapshot.sh hdd >> /var/log/homelab/snapshot-hdd.log 2>&1"
+        "0 5 * * 0 ${SCRIPTS_DIR}/btrfs-maintenance.sh scrub >> /var/log/homelab/maintenance.log 2>&1"
+        "0 5 1 * * ${SCRIPTS_DIR}/btrfs-maintenance.sh balance >> /var/log/homelab/maintenance.log 2>&1"
+    )
+fi
+# only on the CI VM's host (scripts/ci-vm/create.sh)
+if virsh dominfo romulus-ci >/dev/null 2>&1; then
+    CRON_ENTRIES+=("* * * * * ${SCRIPTS_DIR}/ci-vm/probe.sh >> /var/log/homelab/ci-vm-probe.log 2>&1")
+fi
 
 # Create log directory
 mkdir -p /var/log/homelab
@@ -32,14 +42,17 @@ install -d -m 700 /var/cache/restic
 # Boot-time firewall runs from systemd so it is ordered after Docker (cron @reboot is not).
 install -m 644 "${SCRIPTS_DIR}/systemd/homelab-firewall.service" /etc/systemd/system/
 
-# configs/host/etc mirrors /etc: host files nothing else installs. sshd, sysctl, modprobe and the drop-ins
+# configs/host/etc mirrors /etc: host files nothing else installs; @NAMES@ are filled in from host.env. sshd, sysctl, modprobe and the drop-ins
 # take effect at their next reload or boot; the LAN DNS unit is restarted when it changes.
 HOST_ETC="${SCRIPTS_DIR}/../configs/host/etc"
 LAN_DNS_CHANGED=0
+rendered=$(mktemp)
+trap 'rm -f "${rendered}"' EXIT
 while IFS= read -r -d '' f; do
     dst="/etc/${f#"${HOST_ETC}"/}"
-    cmp -s "$f" "$dst" && continue
-    install -D -m 644 "$f" "$dst"
+    sed "s|@LAN_IP@|${LAN_IP:?}|g; s|@LAN_CIDR@|${LAN_CIDR:?}|g; s|@ROUTER_IP@|${ROUTER_IP:?}|g; s|@DOMAIN@|${DOMAIN:?}|g" "$f" > "${rendered}"
+    cmp -s "${rendered}" "$dst" && continue
+    install -D -m 644 "${rendered}" "$dst"
     log "installed ${dst}"
     [[ $dst == */romulus-lan-dns.service ]] && LAN_DNS_CHANGED=1
 done < <(find "${HOST_ETC}" -type f -print0)
@@ -92,11 +105,7 @@ log "Schedule summary:"
 log "  boot        - Firewall rules (homelab-firewall.service)"
 log "  */5 min     - Firewall hardening re-apply"
 log "  3:00 daily  - Full backup (DB dumps + restic)"
-log "  Hourly      - BTRFS SSD snapshots"
-log "  4:00 daily  - BTRFS HDD snapshots"
-log "  5:00 Sun    - BTRFS scrub (weekly)"
-log "  5:00 1st    - BTRFS balance (monthly)"
 log "  6:00 1st    - Restore test (monthly, after backup)"
 log "  5:00 Wed    - Restic integrity check (weekly)"
-log "  Every min   - CI VM liveness probe (textfile metric)"
 log "  3:00 Sun    - Docker image and build cache prune (weekly)"
+log "  btrfs snapshots, scrub, balance and the CI VM probe: only where the machine has them"

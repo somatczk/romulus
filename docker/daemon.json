@@ -17,7 +17,6 @@
       "size": 24
     }
   ],
-  "metrics-addr": "192.168.0.3:9323",
   "experimental": true,
   "storage-driver": "overlay2"
 }

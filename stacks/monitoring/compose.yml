@@ -115,6 +115,8 @@ services:
       - traefik.http.services.grafana.loadbalancer.server.port=3000
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000/api/health"]
+      # the first start builds the database for about 2 minutes; autoheal must not restart it midway
+      start_period: 5m
       interval: 30s
       timeout: 3s
       retries: 3
@@ -221,6 +223,8 @@ services:
     environment:
       - NVIDIA_VISIBLE_DEVICES=all
     deploy:
+      # crash-loops without a GPU, which fails the whole stack's deploy
+      replicas: ${GPU_COUNT:?}
       resources:
         limits:
           memory: 64M

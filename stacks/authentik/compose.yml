@@ -36,6 +36,8 @@ services:
     build: ./authentik
     container_name: authentik-server
     command: server
+    healthcheck: &authentik-health
+      start_period: 10m  # a new database takes minutes to build
     restart: unless-stopped
     shm_size: 512mb
     networks:
@@ -49,6 +51,8 @@ services:
       - ../../configs/authentik/blueprints:/blueprints/custom:ro
     environment: &authentik-env
       AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY}
+      # read once, when the database has none yet: without it a new database refuses to start
+      AUTHENTIK_WEB__BASE_URL: https://sso.${DOMAIN}
       AUTHENTIK_POSTGRESQL__HOST: authentik-postgresql
       AUTHENTIK_POSTGRESQL__NAME: authentik
       AUTHENTIK_POSTGRESQL__USER: authentik
@@ -89,6 +93,7 @@ services:
     build: ./authentik
     container_name: authentik-worker
     command: worker
+    healthcheck: *authentik-health
     restart: unless-stopped
     shm_size: 512mb
     networks:

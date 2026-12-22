@@ -13,8 +13,8 @@ ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
 IPAddressDeny=any
-IPAddressAllow=192.168.0.0/24
-ExecStart=/usr/sbin/dnsmasq --keep-in-foreground --conf-file=/dev/null --pid-file= --log-facility=- --no-hosts --no-resolv --bind-interfaces --listen-address=192.168.0.3 --server=192.168.0.1 --domain-needed --bogus-priv --host-record=romulus.hu,192.168.0.3,60 --host-record=photos.romulus.hu,192.168.0.3,60 --host-record=cloud.romulus.hu,192.168.0.3,60
+IPAddressAllow=@LAN_CIDR@
+ExecStart=/usr/sbin/dnsmasq --keep-in-foreground --conf-file=/dev/null --pid-file= --log-facility=- --no-hosts --no-resolv --bind-interfaces --listen-address=@LAN_IP@ --server=@ROUTER_IP@ --domain-needed --bogus-priv --host-record=@DOMAIN@,@LAN_IP@,60 --host-record=photos.@DOMAIN@,@LAN_IP@,60 --host-record=cloud.@DOMAIN@,@LAN_IP@,60
 Restart=on-failure
 RestartSec=10s
 

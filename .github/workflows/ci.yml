@@ -198,7 +198,7 @@ jobs:
 
       - name: Machine facts only in stacks/host.env
         run: |
-          ! git grep -nE '192\.168\.0\.[0-9]+(/24)?([^0-9/]|$)|runtime: nvidia' -- stacks configs/traefik configs/prometheus scripts/firewall.sh scripts/hardening-firewall.sh ':!stacks/host.env'
+          ! git grep -nE '192\.168\.0\.[0-9]+(/24)?([^0-9/]|$)|runtime: nvidia' -- stacks configs/traefik configs/prometheus scripts/*.sh scripts/systemd configs/host docker ':!stacks/host.env'
 
       - name: kubeconform
         run: |
@@ -226,7 +226,7 @@ jobs:
                   print(f"::error::{d['name']}: {r.stderr.strip()}")
           sys.exit(bad)
           PY
-          docker compose -f host/doco-cd/compose.yml config -q
+          docker compose --env-file stacks/host.env -f host/doco-cd/compose.yml config -q
 
       - name: gitleaks
         env:

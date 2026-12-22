@@ -11,7 +11,7 @@ source "${_repo}/stacks/host.env"
 set +a
 
 # notify TITLE MESSAGE [low|default|high|urgent]: Telegram via the bot in /DATA/doco-cd/telegram
-# (root 600; line 1 token, line 2 chat id, written by install-gitops.sh). It reads no vault, so
+# (root 600; line 1 token, line 2 chat id, written by bootstrap.sh). It reads no vault, so
 # it still works when 1Password is down. The token goes in through stdin, not argv (ps).
 notify() {
     local token chat icon="" silent=false

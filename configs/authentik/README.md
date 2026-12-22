@@ -61,9 +61,7 @@ Authelia's 6h inactivity timeout has no Authentik equivalent: a session ends at 
 
 ## First run (manual)
 
-1. Before the first deploy, create the data directory for uid 1000 (the image's user; `setup.sh` chowns appdata to
-   999:1000, which Authentik cannot write):
-   `sudo install -d -o 1000 -g 1000 /media/SSD-Storage/appdata/security/authentik/data`
+1. `scripts/bootstrap.sh` creates the data directory for uid 1000, the image's user.
 2. Log in at `https://sso.romulus.hu` as `akadmin` with `AUTHENTIK_BOOTSTRAP_PASSWORD` (1Password
    `romulus-deploy/security`). The bootstrap password is read on the first start only. You enroll TOTP here.
 3. Directory → Users: create your own user, add it to `admins`, set a password (or invite yourself, below), log in

@@ -16,14 +16,14 @@ mutate() {
   local dir="$TMP/$1"
   mkdir -p "$dir/scripts"
   cp "$ROOT/.doco-cd.yml" "$dir/"
-  cp "$ROOT/scripts/install-gitops.sh" "$dir/scripts/"
+  cp "$ROOT/scripts/bootstrap.sh" "$dir/scripts/"
   (cd "$ROOT" && find stacks host -maxdepth 2 \( -name 'compose.y*ml' -o -name 'docker-compose.y*ml' \)) | while read -r f; do
     mkdir -p "$dir/$(dirname "$f")"; cp "$ROOT/$f" "$dir/$f"
   done
   (cd "$dir" && python3 -c "
 from pathlib import Path
 root = Path('.')
-doco, hydra, core, nets = Path('.doco-cd.yml'), Path('stacks/hydra/compose.yml'), Path('stacks/core/compose.yml'), Path('scripts/install-gitops.sh')
+doco, hydra, core, nets = Path('.doco-cd.yml'), Path('stacks/hydra/compose.yml'), Path('stacks/core/compose.yml'), Path('scripts/bootstrap.sh')
 def sub(p, old, new):
     s = p.read_text()
     assert old in s, f'{p}: fixture anchor {old!r} not found'

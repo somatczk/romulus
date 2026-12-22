@@ -76,7 +76,7 @@ log_info "Accepting Docker network traffic (10.10.0.0/16)."
 iptables -A INPUT -p tcp --dport 2222 -s "$LAN_CIDR" -j ACCEPT
 log_info "Accepting SSH (tcp/2222) from LAN."
 
-# Allow HTTPS on port 443 (Traefik / Cloudflare DDNS)
+# Allow HTTPS on port 443 (Traefik)
 iptables -A INPUT -p tcp --dport 443 -j ACCEPT
 log_info "Accepting HTTPS (tcp/443)."
 

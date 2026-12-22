@@ -90,24 +90,6 @@ services:
     security_opt:
       - no-new-privileges:true
 
-  cloudflare-ddns:
-    build: ./cloudflare-ddns
-    container_name: cloudflare-ddns
-    restart: unless-stopped
-    environment:
-      CF_API_TOKEN: ${CF_API_TOKEN}
-      # public hosts only (wan = home IP for the crowdsec whitelist, no router); *.${DOMAIN} is a static A record to the tailnet IP, so new hosts are tailnet-only
-      DOMAINS: "${DOMAIN},grafana.${DOMAIN},status.${DOMAIN},wan.${DOMAIN},jellyfin.${DOMAIN},requests.${DOMAIN},home.${DOMAIN},sso.${DOMAIN},trading.${DOMAIN},teamspeak.${DOMAIN}"
-      PROXIED: "false"
-      IP6_PROVIDER: none
-      UPDATE_CRON: "*/5 * * * *"
-    deploy:
-      resources:
-        limits:
-          memory: 64m
-    security_opt:
-      - no-new-privileges:true
-
   # Tailnet client on the host network so bridge containers route through tailscale0.
   # --accept-routes is required for the advertised subnet routes. State lives in appdata.
   tailscale:

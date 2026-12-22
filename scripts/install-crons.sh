@@ -33,6 +33,9 @@ fi
 if virsh dominfo romulus-ci >/dev/null 2>&1; then
     CRON_ENTRIES+=("* * * * * ${SCRIPTS_DIR}/ci-vm/probe.sh >> /var/log/homelab/ci-vm-probe.log 2>&1")
 fi
+if [[ -n ${EDGE_IP:-} ]]; then
+    CRON_ENTRIES+=("* * * * * ${SCRIPTS_DIR}/gateway-probe.sh >> /var/log/homelab/gateway-probe.log 2>&1")
+fi
 
 # Create log directory
 mkdir -p /var/log/homelab
@@ -108,4 +111,4 @@ log "  3:00 daily  - Full backup (DB dumps + restic)"
 log "  6:00 1st    - Restore test (monthly, after backup)"
 log "  5:00 Wed    - Restic integrity check (weekly)"
 log "  3:00 Sun    - Docker image and build cache prune (weekly)"
-log "  btrfs snapshots, scrub, balance and the CI VM probe: only where the machine has them"
+log "  btrfs snapshots, scrub, balance, the CI VM and gateway probes: only where the machine has them"

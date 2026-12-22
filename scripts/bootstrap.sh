@@ -188,6 +188,12 @@ secrets() {
         [[ -s $DOCO/api-keys ]] || { v=$(get doco-cd/API_KEY); put api-keys "- key: $v"$'\n'"  role: write"; }
         [[ -s $DOCO/connect-token ]] || { v=$(get doco-cd/CONNECT_TOKEN); put connect-token "$v"; }
         [[ -s $DOCO/1password-credentials.json ]] || { v=$(get doco-cd/CONNECT_CREDENTIALS); put 1password-credentials.json "$v"; }
+        # scripts/keeper-sync.sh pulls the keeper's code with these
+        if stacks | grep -qx keeper; then
+            [[ -s $DOCO/keeper-repo ]] || { v=$(get keeper/KEEPER_REPO); put keeper-repo "$v"; }
+            [[ -s $DOCO/keeper-key ]] || { v=$(get keeper/KEEPER_DEPLOY_KEY); put keeper-key "$v"; }
+            [[ -s $DOCO/github-known-hosts ]] || { v=$(curl -fsSL https://api.github.com/meta | jq -er '.ssh_keys[] | "github.com \(.)"'); put github-known-hosts "$v"; }
+        fi
     )
     chown 999 "$DOCO/1password-credentials.json"  # opuser in the Connect images
 }

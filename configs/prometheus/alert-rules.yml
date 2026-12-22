@@ -380,3 +380,24 @@ groups:
         annotations:
           summary: "The gateway probe is not running"
           description: "scripts/gateway-probe.sh has not written a result in 10 minutes. Check: sudo crontab -l"
+
+  - name: keeper
+    rules:
+      # stopped, removed or unhealthy; healthy means a successful run in the last 3 hours (stacks/keeper)
+      - alert: KeeperDown
+        expr: absent(container_health_state{name="keeper"} == 1)
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "The keeper job is not running"
+          description: "The container is stopped, or no run has succeeded for 3 hours. Check: docker ps -a -f name=keeper; docker logs --tail 50 keeper"
+
+      - alert: KeeperSyncStale
+        expr: time() - homelab_keeper_sync_timestamp > 3600 or absent(homelab_keeper_sync_timestamp)
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "The keeper job no longer follows its repo"
+          description: "It still runs the last good version. GitHub was unreachable or the newest commit does not load. Check: tail /var/log/homelab/keeper-sync.log"

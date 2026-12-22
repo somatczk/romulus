@@ -17,7 +17,8 @@ START_TIME=$(date +%s)
 export RESTIC_REPOSITORY="${HDD}/backups/restic-repo"
 export RESTIC_PASSWORD="${RESTIC_PASSWORD}"
 
-mkdir -p "${BACKUP_DIR}/db-dumps"
+# the dumps hold user data and password hashes
+install -d -m 700 "${BACKUP_DIR}/db-dumps"
 
 log() {
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1"

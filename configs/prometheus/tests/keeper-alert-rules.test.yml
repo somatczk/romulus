@@ -1,0 +1,62 @@
+rule_files:
+  - ../alert-rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  # healthy, unhealthy from minute 10, removed from minute 20: one alert, 30 minutes after it was last healthy
+  - name: unhealthy then stopped fires, a healthy job does not
+    interval: 1m
+    input_series:
+      - series: 'container_health_state{name="keeper", job="cadvisor"}'
+        values: "1x9 0x9 _x60"
+      - series: 'container_health_state{name="traefik", job="cadvisor"}'
+        values: "1x80"
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: KeeperDown
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: KeeperDown
+        exp_alerts: []
+      - eval_time: 45m
+        alertname: KeeperDown
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: "The keeper job is not running"
+              description: "The container is stopped, or no run has succeeded for 3 hours. Check: docker ps -a -f name=keeper; docker logs --tail 50 keeper"
+
+  - name: a redeploy does not fire
+    interval: 1m
+    input_series:
+      - series: 'container_health_state{name="keeper", job="cadvisor"}'
+        values: "1x10 _x5 0x5 1x40"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: KeeperDown
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: KeeperDown
+        exp_alerts: []
+
+  - name: a sync that stopped succeeding warns after an hour
+    interval: 1m
+    input_series:
+      - series: 'homelab_keeper_sync_timestamp{instance="node-exporter:9100", job="node-exporter"}'
+        values: "0x100"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: KeeperSyncStale
+        exp_alerts: []
+      - eval_time: 80m
+        alertname: KeeperSyncStale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: node-exporter:9100
+              job: node-exporter
+            exp_annotations:
+              summary: "The keeper job no longer follows its repo"
+              description: "It still runs the last good version. GitHub was unreachable or the newest commit does not load. Check: tail /var/log/homelab/keeper-sync.log"

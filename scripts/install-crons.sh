@@ -36,6 +36,10 @@ fi
 if [[ -n ${EDGE_IP:-} ]]; then
     CRON_ENTRIES+=("* * * * * ${SCRIPTS_DIR}/gateway-probe.sh >> /var/log/homelab/gateway-probe.log 2>&1")
 fi
+# only where bootstrap.sh found the keeper's repo and key in the vault
+if [[ -s /DATA/doco-cd/keeper-key && -s /DATA/doco-cd/keeper-repo ]]; then
+    CRON_ENTRIES+=("*/5 * * * * ${SCRIPTS_DIR}/keeper-sync.sh >> /var/log/homelab/keeper-sync.log 2>&1")
+fi
 
 # Create log directory
 mkdir -p /var/log/homelab
@@ -111,4 +115,4 @@ log "  3:00 daily  - Full backup (DB dumps + restic)"
 log "  6:00 1st    - Restore test (monthly, after backup)"
 log "  5:00 Wed    - Restic integrity check (weekly)"
 log "  3:00 Sun    - Docker image and build cache prune (weekly)"
-log "  btrfs snapshots, scrub, balance, the CI VM and gateway probes: only where the machine has them"
+log "  btrfs snapshots, scrub, balance, the CI VM and gateway probes, keeper sync: only where the machine has them"

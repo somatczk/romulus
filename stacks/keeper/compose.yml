@@ -1,5 +1,5 @@
-# Private scheduled job. The script and its node_modules live in ${APPDATA}/keeper (backed up, not in git);
-# all its settings are one env file in 1Password.
+# Private scheduled job. The script and its node_modules live in ${APPDATA}/keeper, which scripts/keeper-sync.sh
+# keeps equal to main of a private repo; all its settings are one env file in 1Password.
 name: keeper
 
 services:

@@ -85,3 +85,10 @@ external_secrets:
   HYDRA_CREDENTIAL_KEY: op://romulus-deploy/hydra/HYDRA_CREDENTIAL_KEY
   HYDRA_API_TOKEN: op://romulus-deploy/hydra/HYDRA_API_TOKEN
   HYDRA_DB_PASSWORD: op://romulus-deploy/hydra/HYDRA_DB_PASSWORD
+---
+name: keeper
+working_dir: stacks/keeper
+env_files:
+  - ../host.env
+external_secrets:
+  KEEPER_ENV: op://romulus-deploy/keeper/KEEPER_ENV

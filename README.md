@@ -28,6 +28,7 @@ Configuration for a single homelab server (ZimaCube, Ryzen 9 5950X, 128 GB RAM, 
 | **monitoring** | Prometheus, Alertmanager, Grafana, Loki, Promtail, cAdvisor, node / GPU / SMART / restic exporters, Uptime Kuma |
 | **utilities** | Dozzle, speedtest-exporter, TeamSpeak, Autoheal |
 | **dashboard** | Homepage |
+| **keeper** | Private scheduled job; its script is in `${APPDATA}/keeper`, its settings in 1Password |
 | **hydra** | Trading engine, dashboard and backtest worker ([hydra](https://github.com/somatczk/hydra)), TimescaleDB, Redis |
 
 

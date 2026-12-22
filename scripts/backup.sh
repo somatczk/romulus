@@ -60,6 +60,9 @@ log "Starting backup..."
 log "Dumping Nextcloud database..."
 docker exec nextcloud-db pg_dump -U nextcloud nextcloud \
     > "${BACKUP_DIR}/db-dumps/nextcloud_${TIMESTAMP}.sql"
+# the app logs in as oc_admin, a role the installer created: pg_dump leaves it out. Load this file first.
+docker exec nextcloud-db pg_dumpall -U nextcloud --roles-only \
+    > "${BACKUP_DIR}/db-dumps/nextcloud-roles_${TIMESTAMP}.sql"
 log "Nextcloud database dump complete"
 
 log "Dumping Immich database..."

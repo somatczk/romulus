@@ -19,6 +19,10 @@ log_info()  { echo -e "${GREEN}[INFO]${NC}  $1"; }
 log_warn()  { echo -e "${YELLOW}[WARN]${NC}  $1"; }
 log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
 
+# before the flush below: a missing value must not leave the host without its LAN rule
+source "$(dirname "${BASH_SOURCE[0]}")/../stacks/host.env"
+: "${LAN_CIDR:?}"
+
 # --- Pre-flight checks ---
 if [[ $EUID -ne 0 ]]; then
     log_error "This script must be run as root (sudo)."
@@ -56,9 +60,9 @@ log_info "Accepting established/related connections."
 iptables -A INPUT -i lo -j ACCEPT
 log_info "Accepting loopback traffic."
 
-# Allow LAN (192.168.0.0/24)
-iptables -A INPUT -s 192.168.0.0/24 -j ACCEPT
-log_info "Accepting LAN traffic (192.168.0.0/24)."
+# Allow LAN
+iptables -A INPUT -s "$LAN_CIDR" -j ACCEPT
+log_info "Accepting LAN traffic (${LAN_CIDR})."
 
 # libvirt VM bridge: DHCP + DNS from libvirt's dnsmasq only (the VM itself is fenced in hardening-firewall.sh).
 iptables -A INPUT -i virbr0 -p udp -m multiport --dports 53,67 -j ACCEPT
@@ -69,7 +73,7 @@ iptables -A INPUT -s 10.10.0.0/16 -j ACCEPT
 log_info "Accepting Docker network traffic (10.10.0.0/16)."
 
 # SSH from the LAN only (Tailscale is accepted via tailscale0); keys only, MaxAuthTries 3.
-iptables -A INPUT -p tcp --dport 2222 -s 192.168.0.0/24 -j ACCEPT
+iptables -A INPUT -p tcp --dport 2222 -s "$LAN_CIDR" -j ACCEPT
 log_info "Accepting SSH (tcp/2222) from LAN."
 
 # Allow HTTPS on port 443 (Traefik / Cloudflare DDNS)

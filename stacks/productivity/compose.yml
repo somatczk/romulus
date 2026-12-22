@@ -210,7 +210,7 @@ services:
     restart: unless-stopped
     networks:
       - db-immich
-    runtime: nvidia
+    runtime: ${GPU_RUNTIME}
     environment:
       TZ: ${TZ}
       NVIDIA_VISIBLE_DEVICES: all

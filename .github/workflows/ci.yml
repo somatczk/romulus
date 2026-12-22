@@ -196,6 +196,10 @@ jobs:
       - name: hydra engine only behind Traefik on hydra-edge
         run: bash .github/tests/hydra-network.sh
 
+      - name: Machine facts only in stacks/host.env
+        run: |
+          ! git grep -nE '192\.168\.0\.[0-9]+(/24)?([^0-9/]|$)|runtime: nvidia' -- stacks configs/traefik configs/prometheus scripts/firewall.sh scripts/hardening-firewall.sh ':!stacks/host.env'
+
       - name: kubeconform
         run: |
           for d in clusters/romulus kubernetes/infrastructure kubernetes/tenants-source; do

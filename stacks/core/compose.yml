@@ -56,6 +56,9 @@ services:
     environment:
       TZ: ${TZ}
       CLOUDFLARE_DNS_API_TOKEN: ${CF_API_TOKEN}
+      # read by the templates in configs/traefik/dynamic
+      LAN_IP: ${LAN_IP:?}
+      LAN_CIDR: ${LAN_CIDR:?}
     volumes:
       - ${APPDATA}/core/traefik/acme.json:/acme.json
       - ../../configs/traefik/traefik.yml:/traefik.yml:ro

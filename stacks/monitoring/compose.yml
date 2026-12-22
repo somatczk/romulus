@@ -54,6 +54,8 @@ services:
       - ${APPDATA}/monitoring/prometheus/data:/prometheus
     extra_hosts:
       - "host.docker.internal:host-gateway"
+      # prometheus.yml cannot read env
+      - "host.lan:${LAN_IP}"
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
@@ -213,7 +215,7 @@ services:
     build: ./nvidia-gpu-exporter
     container_name: nvidia-gpu-exporter
     restart: unless-stopped
-    runtime: nvidia
+    runtime: ${GPU_RUNTIME}
     networks:
       - monitoring
     environment:

@@ -2,7 +2,7 @@ services:
   jellyfin:
     build: ./jellyfin
     container_name: jellyfin
-    runtime: nvidia
+    runtime: ${GPU_RUNTIME}
     environment:
       - NVIDIA_VISIBLE_DEVICES=all
       - NVIDIA_DRIVER_CAPABILITIES=all
@@ -17,7 +17,7 @@ services:
       - ${HDD}/data/media/music:/data/music
     # plain http for TV apps on the LAN; bound to the LAN address so it never faces the internet
     ports:
-      - "192.168.0.3:8096:8096"
+      - "${LAN_IP}:8096:8096"
     networks:
       - proxy
       - media

@@ -14,7 +14,7 @@ http:
     local-only:
       ipAllowList:
         sourceRange:
-          - "192.168.0.0/24"
+          - '{{ env "LAN_CIDR" }}'
           - "172.22.0.0/16"
           - "10.10.0.0/16"
           - "100.64.0.0/10"

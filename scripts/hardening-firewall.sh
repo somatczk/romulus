@@ -14,6 +14,10 @@
 set -u
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
+# LAN_CIDR, ROUTER_IP; missing values stop here, before any rule changes
+. "$(dirname "$0")/../stacks/host.env" || exit 1
+: "${LAN_CIDR:?}" "${ROUTER_IP:?}"
+
 # One run at a time: cron, boot and deploys share the temporary chains.
 exec 9>/run/hardening-firewall.lock
 flock -w 60 9 || { echo "hardening-firewall: lock busy" >&2; exit 1; }
@@ -23,8 +27,8 @@ IP6T="ip6tables -w"
 DOCKER_POOL=10.10.0.0/16
 HOMELAB_NETS="proxy socket media monitoring hydra db-nextcloud db-immich core_default authentik_default utilities_ts-db"
 PRIVATE_DSTS="10.0.0.0/8 192.168.0.0/16 172.16.0.0/12 100.64.0.0/10 169.254.0.0/16"
-ROUTER_DNS=192.168.0.1
-LAN=192.168.0.0/24
+ROUTER_DNS=$ROUTER_IP
+LAN=$LAN_CIDR
 PUBLIC_TCP="443 30033"  # traefik, teamspeak files
 PUBLIC_UDP="9987"       # teamspeak voice
 HOST_TCP="443,8123,9323"  # traefik, home assistant (host network), docker metrics

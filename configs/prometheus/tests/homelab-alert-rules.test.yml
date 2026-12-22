@@ -1,0 +1,41 @@
+rule_files:
+  - ../alert-rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  - name: a one-core batch job does not fire, eight cores for 30m does
+    interval: 1m
+    input_series:
+      - series: 'container_cpu_usage_seconds_total{name="jellyfin"}'
+        values: "0+61x60"
+      - series: 'container_cpu_usage_seconds_total{name="runaway"}'
+        values: "0+480x60"
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: ContainerHighCPU
+        exp_alerts:
+          - exp_labels:
+              name: runaway
+              severity: warning
+            exp_annotations:
+              summary: "Container high CPU usage"
+              description: "Container runaway has used more than 4 CPU cores for 30 minutes."
+
+  - name: a failed restore test warns, a passed one is silent
+    interval: 1m
+    input_series:
+      - series: 'homelab_restore_test_success'
+        values: "0x5 1x5"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: RestoreTestFailed
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: "Monthly restore test failed"
+              description: "The last restore test failed and stays failed until a rerun passes. See /var/log/homelab/restore-test.log, then rerun scripts/restore-test.sh."
+      - eval_time: 9m
+        alertname: RestoreTestFailed
+        exp_alerts: []

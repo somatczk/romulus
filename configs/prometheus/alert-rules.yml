@@ -33,14 +33,15 @@ groups:
           summary: "Container OOM kill detected"
           description: "Container {{ $labels.name }} had {{ printf \"%.0f\" $value }} OOM kill(s) in the last hour."
 
+      # cores, not percent: one-thread batch jobs (jellyfin trickplay, restic) sit at 1.0 for hours
       - alert: ContainerHighCPU
-        expr: sum(rate(container_cpu_usage_seconds_total{name!="",name!~"gh-runner-.*|buildx_buildkit.*|ci-.*"}[5m])) by (name) > 0.9
-        for: 10m
+        expr: sum(rate(container_cpu_usage_seconds_total{name!="",name!~"gh-runner-.*|buildx_buildkit.*|ci-.*"}[5m])) by (name) > 4
+        for: 30m
         labels:
           severity: warning
         annotations:
           summary: "Container high CPU usage"
-          description: "Container {{ $labels.name }} CPU usage is above 90% for 10 minutes."
+          description: "Container {{ $labels.name }} has used more than 4 CPU cores for 30 minutes."
 
       # working set, not usage: usage counts reclaimable page cache (immich fills it overnight)
       - alert: ContainerHighMemory
@@ -272,14 +273,15 @@ groups:
           summary: "BTRFS {{ $labels.action }} failed"
           description: "The BTRFS {{ $labels.action }} maintenance task failed."
 
+      # warning: the gauge only changes on the next run, critical would repeat hourly for a month
       - alert: RestoreTestFailed
         expr: homelab_restore_test_success == 0
         for: 0m
         labels:
-          severity: critical
+          severity: warning
         annotations:
           summary: "Monthly restore test failed"
-          description: "The automated restore test failed with {{ $value }} validation errors."
+          description: "The last restore test failed and stays failed until a rerun passes. See /var/log/homelab/restore-test.log, then rerun scripts/restore-test.sh."
 
   - name: loki
     rules:

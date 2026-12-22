@@ -109,7 +109,7 @@ services:
       - traefik.http.routers.grafana.rule=Host(`grafana.${DOMAIN}`)
       - traefik.http.routers.grafana.entrypoints=websecure
       - traefik.http.routers.grafana.tls.certresolver=cloudflare
-      - traefik.http.routers.grafana.middlewares=secure@file
+      - traefik.http.routers.grafana.middlewares=secure-admin-ak@file
       - traefik.http.services.grafana.loadbalancer.server.port=3000
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000/api/health"]
@@ -261,7 +261,7 @@ services:
       - traefik.http.routers.status.rule=Host(`status.${DOMAIN}`)
       - traefik.http.routers.status.entrypoints=websecure
       - traefik.http.routers.status.tls.certresolver=cloudflare
-      - traefik.http.routers.status.middlewares=secure@file
+      - traefik.http.routers.status.middlewares=secure-admin-ak@file
       - traefik.http.services.status.loadbalancer.server.port=3001
     deploy:
       resources:

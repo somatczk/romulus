@@ -8,3 +8,11 @@ container_name:
   - traefik
 labels:
   type: traefik
+---
+# failed logins and unknown usernames (firix/authentik); the bouncer then blocks the IP on every host
+source: docker
+docker_host: tcp://socket-proxy:2375
+container_name:
+  - authentik-server
+labels:
+  type: authentik

@@ -94,11 +94,11 @@ Bootstrap: `scripts/ci-vm/create.sh` builds the VM, then a 1Password service acc
 
 ## Security
 
-- Port 443 is forwarded, but routes are LAN and tailnet only (`local-only` allowlist) unless they opt out: Jellyfin, Seerr and Authentik itself (`secure-public`), Home Assistant (Authentik 2FA, `secure-admin-ak`), Hydra's dashboard and API (Authentik 2FA, `secure-admin-ak`) and its MCP endpoint (`secure-mcp`, OAuth checked by the app). Admin services also sit behind Authentik with 2FA.
-- DNS: `romulus.hu` and `*.romulus.hu` are static Cloudflare records to romulus's tailnet IP (100.78.135.62); DDNS publishes only the public hosts. A new host is unreachable from the internet unless it is added to the DDNS list.
+- Port 443 is forwarded, but routes are LAN and tailnet only (`local-only` allowlist) unless they opt out: Jellyfin, Seerr and Authentik itself (`secure-public`), Homepage, Grafana, Uptime Kuma and Home Assistant (Authentik 2FA, `secure-admin-ak`), Hydra's dashboard and API (Authentik 2FA, `secure-admin-ak`) and its MCP endpoint (`secure-mcp`, OAuth checked by the app). Admin services also sit behind Authentik with 2FA.
+- DNS: `*.romulus.hu` is a static Cloudflare record to romulus's tailnet IP (100.78.135.62); DDNS publishes only the public hosts. A new host is unreachable from the internet unless it is added to the DDNS list.
 - Going public takes two edits: put the router on `secure-admin-ak@file` alone and add its host to the DDNS `DOMAINS`. CI (`.github/tests/traefik-exposure.sh`) fails any router that is neither LAN/tailnet-only nor behind Authentik and is not on its short exception list, and any Traefik port published on IPv6 (it would bypass `local-only`).
-- Default-deny firewall, including published container ports (443 and TeamSpeak only from outside the LAN). Most service networks are internal; the CI VM reaches the internet only, no private range.
-- CrowdSec in front of Traefik, TLS 1.3 only, HSTS everywhere.
+- Default-deny firewall, including published container ports (443 and TeamSpeak only from outside the LAN). Most service networks are internal; the CI VM reaches the internet only, no private range, and containers cannot reach the LAN, the tailnet or the host beyond three ports.
+- CrowdSec in front of Traefik, also fed by Authentik's failed logins, TLS 1.3 only, HSTS everywhere.
 - Containers reach the Docker API only through read-only socket proxies.
 
 ## Storage and backups

@@ -11,6 +11,11 @@ entries:
       identifiers:
         name: Default - Brand
       required: true
+  - model: authentik_blueprints.metaapplyblueprint
+    attrs:
+      identifiers:
+        name: Romulus - Password policy
+      required: true
   - model: authentik_flows.flow
     id: flow
     identifiers:
@@ -86,7 +91,8 @@ entries:
       fields:
         - !KeyOf prompt-field-password
         - !KeyOf prompt-field-password-repeat
-      validation_policies: []
+      validation_policies:
+        - !Find [authentik_policies_password.passwordpolicy, [name, romulus-password]]
   - model: authentik_flows.flowstagebinding
     id: flow-binding-identification
     identifiers:
@@ -155,3 +161,17 @@ entries:
         - email
         - username
       recovery_flow: !KeyOf flow
+  # in both login.yaml and recovery.yaml: each re-applies the default authentication flow, which resets this
+  # stage to the default 8-character policy
+  # ponytail: an authentik upgrade that changes the default password flow resets it too, until these files change;
+  # give the password change its own flow if that happens
+  - model: authentik_stages_prompt.promptstage
+    identifiers:
+      name: default-password-change-prompt
+    attrs:
+      # restated: the stage serializer requires fields on every apply (the upstream default)
+      fields:
+        - !Find [authentik_stages_prompt.prompt, [name, default-password-change-field-password]]
+        - !Find [authentik_stages_prompt.prompt, [name, default-password-change-field-password-repeat]]
+      validation_policies:
+        - !Find [authentik_policies_password.passwordpolicy, [name, romulus-password]]

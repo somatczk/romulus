@@ -3,7 +3,9 @@
 # Docker/Tailscale restarts cannot drop or reorder the jumps. Chains are rebuilt only
 # when their content changes. Blocks are independent: one failure never skips the rest.
 #
-# v4: the Docker address pool minus the long-lived homelab networks is "CI" (docker0, the
+# v4: containers reach the internet and each other's networks as Docker allows, never the LAN, the tailnet or
+#     the host, except HOST_TCP: a compromised public app stays in its containers.
+#     the Docker address pool minus the long-lived homelab networks is "CI" (docker0, the
 #     ci* networks, anything a job creates). CI may reach the host only on Docker's
 #     ephemeral published ports (Testcontainers) and DNS, and never LAN/overlay ranges.
 #     Published container ports skip INPUT (Docker DNATs them into FORWARD), so CI-FWD also drops
@@ -20,11 +22,12 @@ IPT="iptables -w"
 IP6T="ip6tables -w"
 DOCKER_POOL=10.10.0.0/16
 HOMELAB_NETS="proxy socket media monitoring hydra db-nextcloud db-immich core_default authentik_default utilities_ts-db"
-PRIVATE_DSTS="192.168.0.0/16 172.16.0.0/12 100.64.0.0/10 169.254.0.0/16"
+PRIVATE_DSTS="10.0.0.0/8 192.168.0.0/16 172.16.0.0/12 100.64.0.0/10 169.254.0.0/16"
 ROUTER_DNS=192.168.0.1
 LAN=192.168.0.0/24
 PUBLIC_TCP="443 30033"  # traefik, teamspeak files
 PUBLIC_UDP="9987"       # teamspeak voice
+HOST_TCP="443,8123,9323"  # traefik, home assistant (host network), docker metrics
 LAN_IF=$(ip -o route show default | awk '{print $5; exit}')  # eth1 on ZimaOS, eth0 on Ubuntu
 
 log() { echo "$(date +%FT%T) hardening-firewall: $*" >&2; }
@@ -65,7 +68,11 @@ v4() {
   [ -n "$homelab" ] || { log "no homelab networks visible, skipping v4"; return 0; }
   {
     echo "-m conntrack --ctstate RELATED,ESTABLISHED -j RETURN"
-    for s in $homelab; do echo "-s $s -j RETURN"; done
+    for s in $homelab; do
+      echo "-s $s -p tcp -m multiport --dports $HOST_TCP -j RETURN"
+      echo "-s $s -p icmp -j RETURN"
+      echo "-s $s -j DROP"
+    done
     echo "-s $DOCKER_POOL -p tcp --dport 32768:60999 -j ACCEPT"
     echo "-s $DOCKER_POOL -p udp --dport 53 -j ACCEPT"
     echo "-s $DOCKER_POOL -p tcp --dport 53 -j ACCEPT"
@@ -82,7 +89,8 @@ v4() {
       for p in $PUBLIC_UDP; do echo "-i $LAN_IF -p udp -m conntrack --ctorigdstport $p -j RETURN"; done
       echo "-i $LAN_IF -j DROP"
     fi
-    for s in $homelab; do echo "-s $s -j RETURN"; done
+    # other Docker networks: Docker's own isolation decides
+    echo "-s $DOCKER_POOL -d $DOCKER_POOL -j RETURN"
     echo "-s $DOCKER_POOL -d $ROUTER_DNS -p udp --dport 53 -j RETURN"
     echo "-s $DOCKER_POOL -d $ROUTER_DNS -p tcp --dport 53 -j RETURN"
     for d in $PRIVATE_DSTS; do echo "-s $DOCKER_POOL -d $d -j DROP"; done

@@ -5,6 +5,11 @@ version: 1
 metadata:
   name: Romulus - Invitation enrollment
 entries:
+  - model: authentik_blueprints.metaapplyblueprint
+    attrs:
+      identifiers:
+        name: Romulus - Password policy
+      required: true
   - model: authentik_flows.flow
     id: flow
     identifiers:
@@ -90,6 +95,8 @@ entries:
         - !KeyOf prompt-field-username
         - !KeyOf prompt-field-password
         - !KeyOf prompt-field-password-repeat
+      validation_policies:
+        - !Find [authentik_policies_password.passwordpolicy, [name, romulus-password]]
   - model: authentik_stages_prompt.promptstage
     id: prompt-stage-details
     identifiers:

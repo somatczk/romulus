@@ -1,1 +1,1 @@
-FROM lscr.io/linuxserver/prowlarr:3.1.0
+FROM lscr.io/linuxserver/prowlarr:3.2.1

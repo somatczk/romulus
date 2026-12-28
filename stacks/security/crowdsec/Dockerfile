@@ -1,1 +1,1 @@
-FROM crowdsecurity/crowdsec:v1.8.2
+FROM crowdsecurity/crowdsec:v1.8.3

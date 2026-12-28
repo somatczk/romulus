@@ -1,2 +1,2 @@
-FROM lscr.io/linuxserver/qbittorrent:5.3.1
+FROM lscr.io/linuxserver/qbittorrent:5.3.2
 COPY --chmod=755 excluded-files.sh /custom-cont-init.d/excluded-files.sh

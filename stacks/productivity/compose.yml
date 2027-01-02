@@ -237,13 +237,18 @@ services:
     build: ./homeassistant
     container_name: homeassistant
     restart: unless-stopped
-    # host network for discovery (cast); no privileged: there is no USB or Bluetooth radio. Pass a future
-    # stick with `devices:`
+    # host network for discovery (cast). Bluetooth goes through the host's BlueZ: D-Bus socket, the two
+    # capabilities and an AppArmor profile that reaches BlueZ only (configs/host/etc/apparmor.d). No privileged;
+    # pass a Zigbee stick with `devices:`
     network_mode: host
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
     environment:
       TZ: ${TZ}
     volumes:
       - ${APPDATA}/productivity/homeassistant:/config
+      - /run/dbus:/run/dbus:ro
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8123"]
       interval: 30s
@@ -256,4 +261,5 @@ services:
           memory: 2g
     security_opt:
       - no-new-privileges:true
+      - apparmor=homeassistant-bluetooth
 

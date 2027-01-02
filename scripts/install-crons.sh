@@ -62,6 +62,10 @@ while IFS= read -r -d '' f; do
     install -D -m 644 "${rendered}" "$dst"
     log "installed ${dst}"
     [[ $dst == */romulus-lan-dns.service ]] && LAN_DNS_CHANGED=1
+    # a container that names a profile does not start until it is loaded
+    if [[ $dst == /etc/apparmor.d/* ]] && command -v apparmor_parser >/dev/null; then
+        apparmor_parser -r "$dst" || log "WARN ${dst} not loaded"
+    fi
 done < <(find "${HOST_ETC}" -type f -print0)
 systemctl daemon-reload
 systemctl enable homelab-firewall.service

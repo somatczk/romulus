@@ -74,10 +74,11 @@ pkg() {
 
 packages() {
     local need=() c
-    for c in curl jq unzip bzip2 iptables nft dnsmasq crontab logrotate; do
+    for c in curl jq unzip bzip2 iptables nft dnsmasq crontab logrotate bluetoothctl; do
         command -v "$c" >/dev/null && continue
         case $c in
             nft) need+=(nftables) ;;
+            bluetoothctl) need+=(bluez) ;;
             dnsmasq) if command -v apt-get >/dev/null; then need+=(dnsmasq-base); else need+=(dnsmasq); fi ;;
             crontab) if command -v apt-get >/dev/null; then need+=(cron); else need+=(cronie); fi ;;
             iptables) if command -v apt-get >/dev/null; then need+=(iptables); else need+=(iptables-nft); fi ;;
@@ -86,6 +87,7 @@ packages() {
     done
     (( ${#need[@]} == 0 )) || pkg "${need[@]}"
     systemctl enable -q --now cron 2>/dev/null || systemctl enable -q --now crond
+    systemctl enable -q --now bluetooth
 
     local tmp; tmp=$(mktemp -d)
     if ! command -v restic >/dev/null; then

@@ -113,6 +113,19 @@ services:
 YML
 expect_exposed mcp-metadata-broadened
 
+# Google Home's route to Home Assistant: only the two POST paths, only behind the rate-limited chain
+ha_google() {
+  mkdir -p "$TMP/$1/configs/traefik/dynamic"
+  cp "$ROOT/configs/traefik/dynamic/middlewares.yml" "$TMP/$1/configs/traefik/dynamic/"
+  printf 'http:\n  routers:\n    homeassistant-google:\n      rule: "%s"\n      entrypoints: [websecure]\n      service: homeassistant\n      middlewares: ["%s"]\n' \
+    "$2" "$3" > "$TMP/$1/configs/traefik/dynamic/homeassistant.yml"
+  expect_exposed "$1"
+}
+# shellcheck disable=SC2016
+ha_google ha-google-broadened 'Host(`home.romulus.hu`) && PathPrefix(`/api`)' secure-mcp@file
+# shellcheck disable=SC2016
+ha_google ha-google-no-rate-limit 'Host(`home.romulus.hu`) && Method(`POST`) && (Path(`/auth/token`) || Path(`/api/google_assistant`))' secure-public@file
+
 # the Authentik chain counts as auth only while it keeps the identity-header strip and the forward auth
 mkdir -p "$TMP/ak-chain-hollowed/stacks/hydra" "$TMP/ak-chain-hollowed/configs/traefik/dynamic"
 cat > "$TMP/ak-chain-hollowed/configs/traefik/dynamic/middlewares.yml" <<'YML'

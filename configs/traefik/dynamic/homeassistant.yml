@@ -10,6 +10,18 @@ http:
       middlewares:
         - secure-admin-ak@file
 
+    # Google's servers call these two and cannot sign in to Authentik. Home Assistant checks the sign-in code
+    # or access token itself; the sign-in page (/auth/authorize) opens in a browser and stays behind Authentik.
+    homeassistant-google:
+      rule: "Host(`home.romulus.hu`) && Method(`POST`) && (Path(`/auth/token`) || Path(`/api/google_assistant`))"
+      entrypoints:
+        - websecure
+      service: homeassistant
+      tls:
+        certResolver: cloudflare
+      middlewares:
+        - secure-mcp@file
+
   services:
     homeassistant:
       loadBalancer:

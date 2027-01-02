@@ -37,6 +37,12 @@ TOKEN_AUTH_OK = {
         "chain_members": ("crowdsec-bouncer", "strip-auth-headers", "mcp-rate-limit"),
         "rule_segment": "PathPrefix(`/.well-known/oauth-protected-resource`)",
     },
+    # Google Home's cloud: Home Assistant checks the code or token itself
+    "configs/traefik/dynamic/homeassistant.yml:homeassistant-google": {
+        "middleware": "secure-mcp@file",
+        "chain_members": ("crowdsec-bouncer", "strip-auth-headers", "mcp-rate-limit"),
+        "rule_segment": "Host(`home.romulus.hu`) && Method(`POST`) && (Path(`/auth/token`) || Path(`/api/google_assistant`))",
+    },
 }
 # reachable from the internet without Authentik in front; every other router needs LOCAL or AUTH
 PUBLIC_OK = {
@@ -277,7 +283,7 @@ def main():
         api = service in API_SERVICES and not api_exempt(rule, eps, mws)
         allow = TOKEN_AUTH_OK.get(where)
         required = allow["middleware"] if allow else AUTH
-        if (hydra or sensitive or api) and AUTH not in mws and required not in mws:
+        if (hydra or sensitive or api or allow) and AUTH not in mws and required not in mws:
             bad += 1
             print(f"::error::{where} rule={rule!r} entrypoints={eps} middlewares={mws} lacks {required}")
         public = not eps or bool(PUBLIC_ENTRYPOINTS & set(eps))

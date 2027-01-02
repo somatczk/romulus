@@ -263,3 +263,23 @@ services:
       - no-new-privileges:true
       - apparmor=homeassistant-bluetooth
 
+  # Matter controller for Home Assistant (ws://127.0.0.1:5580/ws). Host network for mDNS and IPv6
+  # link-local; the API has no login, so it only listens on localhost. /data holds the pairing keys.
+  matter-server:
+    build: ./matter-server
+    container_name: matter-server
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      TZ: ${TZ}
+      LISTEN_ADDRESS: 127.0.0.1
+      PRIMARY_INTERFACE: eth0
+    volumes:
+      - ${APPDATA}/productivity/matter-server:/data
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+    security_opt:
+      - no-new-privileges:true
+
